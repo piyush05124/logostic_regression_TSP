@@ -1,0 +1,102 @@
+This repository contains the C++ source codes of the machine learning model for problem reduction to solve the traveling salesman problems.
+
+------------------
+Install & compile:
+------------------
+packages required: 1) cmake-2.8.4 or above; 2) gcc-7.3.0 or above; and cplex/12.8.0
+install: 'git clone https://github.com/yuansuny/tsp.git'
+compile: 1) move to the directory: 'cd tsp'
+	 2) create a build directory: 'mkdir build'
+         3) move to the build directory: 'cd build'
+         4) run cmake: 'cmake -DCPLEX_ROOT_DIR=</path/to/ilog> ..'. The path to your CPLEX installation must be such that '</path/to/ilog>/cplex/include/ilcplex/cplex.h' exists.
+         5) run makefile: 'make'
+
+------
+Usage:
+------
+Usage: ./TSP datafile_ID (specified in the main.cpp file line 32.)
+ 
+
+-----------
+References:
+-----------
+Sun Y, Ernst A, Li X, and Weiner, J. Generalization of Machine Learning for Problem Reduction: A Case Study on Travelling Salesman Problems. OR Spectrum, accepted in August 2020. (https://rdcu.be/b6ECv) 
+
+--------
+License:
+--------
+This program is to be used under the terms of the GNU General Public License 
+(http://www.gnu.org/copyleft/gpl.html).
+Author: Yuan Sun, Andreas Ernst, Xiaodong Li, & Jake Weiner.
+e-mail: yuan.sun@rmit.edu.au, andreas.ernst@monash.edu, xiaodong.li@rmit.edu.au, and jake.weiner@rmit.edu.au.
+Copyright notice: (c) 2020 Yuan Sun, Andreas Ernst, Xiaodong Li, and Jake Weiner.
+
+
+
+-------------
+MODIFIED
+--------------
+
+1. Added cplex.setParam(IloCplex::PreInd, true) in solver.cpp
+
+
+./TSP LKCChard
+./TSP --train-instance LKCChard
+./TSP --train-instance LKCChard --leave-one-out
+./TSP --train-instance LKCChard --test-only
+./TSP --train-instance LKCChard --test-only --threshold 0.4 --test-instance CLKhard
+./TSP --train-instance LKCChard --grid-search 5 60
+
+
+------
+# Train on LKCChard, test on all 7 instances (including itself)
+./TSP LKCChard
+
+# Same as above using named flag
+./TSP --train-instance LKCChard
+
+# Train on LKCChard, test on the other 6 instances only (cross-instance generalisation)
+./TSP --train-instance LKCChard --leave-one-out
+
+# Skip training, reuse saved model, test on all 7 instances
+./TSP --train-instance LKCChard --test-only
+
+# Skip training, test on one specific instance only
+./TSP --train-instance LKCChard --test-only --test-instance CLKhard
+
+# Skip training, test on two specific instances
+./TSP --train-instance LKCChard --test-only --test-instance CLKhard --test-instance LKCCeasy
+
+# Train on LKCChard, test only on itself (in-distribution performance)
+./TSP --train-instance LKCChard --test-instance LKCChard
+
+# Train on LKCChard, test all 7 with a higher threshold (fewer edges kept, faster solve, lower recall)
+./TSP --train-instance LKCChard --threshold 0.5
+
+# Train on LKCChard, test all 7 with a lower threshold (more edges kept, safer, higher recall)
+./TSP --train-instance LKCChard --threshold 0.1
+
+# Threshold sweep without retraining — 9 runs, results saved in separate CSVs automatically
+for T in 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9; do
+  ./TSP --train-instance LKCChard --test-only --threshold $T --test-instance LKCChard
+done
+
+# Run CPLEX grid search (5 pilot files, 60s each) then test all 7 with best params found
+./TSP --train-instance LKCChard --grid-search 5 60
+
+# Run grid search with more pilot files and longer cutoff for a more reliable search
+./TSP --train-instance LKCChard --grid-search 10 120
+
+# Train on each instance, test the other 6 — full cross-instance matrix (run overnight)
+for INST in LKCChard CLKhard hardCLK-easyLKCC LKCCeasy CLKeasy random easyCLK-hardLKCC; do
+  ./TSP --train-instance $INST --leave-one-out &
+done; wait
+
+# Train on each instance, test only itself — in-distribution diagonal (run overnight)
+for INST in LKCChard CLKhard hardCLK-easyLKCC LKCCeasy CLKeasy random easyCLK-hardLKCC; do
+  ./TSP --train-instance $INST --test-instance $INST &
+done; wait
+
+
+
+
